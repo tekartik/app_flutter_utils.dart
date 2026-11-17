@@ -38,8 +38,9 @@ imports `dart:io`.
   `FileSystem get fs`, the `FileSystem fsMemory` field and the
   `AppFileSystem` extension. Never import anything under `lib/src/`.
 * `fs` is resolved by conditional import: `dart:io` builds get
-  `fileSystemIo`, `dart:js_interop` (web) builds get an IndexedDB backed file
-  system (`newFileSystemIdb(idbFactoryNative)`), any other target gets a stub
+  `fileSystemIo`, `dart:js_interop` (web) builds get fs_shim `fileSystemWeb`
+  (IndexedDB `lfs.db`, 256 KiB pages since fs_shim 2.8.0; files written
+  before in one record stay readable), any other target gets a stub
   that throws `UnimplementedError`. Importing is safe everywhere.
 * Always go through the file system object: `fs.file(path)`,
   `fs.directory(path)`, `fs.link(path)`, `fs.type(path)`, `fs.isFile(path)`,
