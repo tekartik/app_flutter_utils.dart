@@ -1,6 +1,6 @@
 name: tekartik_app_flutter_window
-description: The app window on Linux, macOS and Windows (size, minimum size, full screen, always on top, taskbar, title bar, events) behind one interface, window_manager underneath, so that apps never use window_manager directly.
-version: 0.1.3
+description: The app window on Linux, macOS and Windows (size, minimum size, full screen, always on top, taskbar, title bar, show and hide, events), the tray icon and the start at login behind one interface each, window_manager and nativeapi underneath, so that apps never use window_manager or nativeapi directly.
+version: 0.1.4
 publish_to: none
 
 environment:
@@ -11,6 +11,9 @@ dependencies:
     sdk: flutter
   # The native window on Linux, macOS and Windows (nativeapi), io only.
   window_manager: ">=0.6.0"
+  # The tray icon, its menu and the start at login (nativeapi, the core of
+  # window_manager), io only.
+  nativeapi: ">=0.6.2"
   # KvStore, where AppWindowSizeKeeper keeps the window size.
   tekartik_prefs:
     git:
@@ -21,6 +24,8 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  # The registry read by test/app_launch_at_login_test_manual.dart.
+  process_run: ">=1.4.4"
   tekartik_lints_flutter:
     git:
       url: https://github.com/tekartik/common_flutter.dart

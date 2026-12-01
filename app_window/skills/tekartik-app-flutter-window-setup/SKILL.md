@@ -4,19 +4,24 @@ description: >-
   Use when a Flutter desktop app (Linux, macOS, Windows) manages its window:
   restoring or saving its size, a minimum size, full screen, a kiosk (always
   on top, hidden from the taskbar, no title bar), its title, a confirmation
-  before the window closes, showing and focusing it, listening to resize or
-  full screen changes. tekartik_app_flutter_window: appWindowCurrent() and
-  AppWindow (title, closeRequestHandler, close), AppWindowSizeKeeper (window
-  size saved in a KvStore: sdb prefs, app database) and AppWindowSizeSaver
-  from package:tekartik_app_flutter_window/app_window.dart, AppWindowMemory
-  from app_window_memory.dart for tests; window_manager (0.6, nativeapi) is
-  never used directly by apps.
+  before the window closes, showing, hiding and focusing it, listening to
+  resize or full screen changes; a tray icon (notification area, menu bar)
+  with its menu; starting the app at login. tekartik_app_flutter_window:
+  appWindowCurrent() and AppWindow (title, closeRequestHandler, close,
+  hide), AppWindowSizeKeeper (window size saved in a KvStore: sdb prefs, app
+  database) and AppWindowSizeSaver from
+  package:tekartik_app_flutter_window/app_window.dart, appTrayCreate() and
+  AppTray/AppTrayItem from app_tray.dart, appLaunchAtLoginCreate() and
+  AppLaunchAtLogin from app_launch_at_login.dart, AppWindowMemory,
+  AppTrayMemory and AppLaunchAtLoginMemory for tests; window_manager (0.7)
+  and nativeapi are never used directly by apps.
 ---
 
 # App window (tekartik_app_flutter_window)
 
 One interface to the app window on Linux, macOS and Windows, `window_manager`
-0.6 (on nativeapi) underneath. Apps depend on this package, never on
+0.7 (on nativeapi) underneath; one to the tray icon and one to the start at
+login, nativeapi underneath. Apps depend on this package, never on
 `window_manager` (its 0.6 API broke every 0.5 user: the next break is handled
 here once).
 
@@ -81,12 +86,44 @@ here once).
 * Platform full screen across web, desktop and mobile (a player, a
   slideshow) is `tekartik_app_flutter_full_screen`, built on this package
   for desktop.
+* `hide()`: the window leaves the screen and the taskbar, the app keeps
+  running; `show()` then `focus()` bring it back. An app living in its tray
+  icon hides its window from its `closeRequestHandler` (`window.hide();
+  return false;`).
+* Tray icon (`package:tekartik_app_flutter_window/app_tray.dart`, never
+  nativeapi directly): `appTrayCreate()` answers an `AppTray` (null on the
+  web, mobile, under `flutter test`; shown at once), `setIcon(absolutePath,
+  template:)` (a `.png`, a `.ico` too on Windows; a Flutter asset is under
+  `<exe dir>/data/flutter_assets/` on Windows and Linux,
+  `<exe dir>/../Frameworks/App.framework/Resources/flutter_assets/` on
+  macOS; `template: true` on macOS for a black and transparent image; an
+  `ArgumentError` when not an image), `setTooltip`, `setMenu([AppTrayItem(
+  label, onSelected:, checked:, enabled:), AppTrayItem.separator()])`
+  (replaces the menu: set it again after a change, a check item's state),
+  `onClicked`, `dispose()` (removes the icon). The menu opens on a right
+  click (Windows, Linux) or a click (macOS); `onClicked` comes on a left
+  click on Windows and KDE only (macOS and GNOME open the menu): give the
+  menu a "Show" item.
+* Start at login (`app_launch_at_login.dart`):
+  `appLaunchAtLoginCreate(id: 'com.example.my_app', displayName: 'My app')`
+  (null where unsupported), `enable(arguments: ['--hidden'])` (the running
+  executable; Windows: a value named `id` under `HKCU\...\CurrentVersion\Run`;
+  macOS 13+: a login item started without arguments, false until the user
+  approves it; Linux: `~/.config/autostart/<id>.desktop`), `disable()`,
+  `isEnabled` (read from the system each time), `dispose()` (the setting
+  stays). A stable id; a manual test uses a throwaway one, never the id of
+  an installed app.
 * Tests: `AppWindowMemory` holds the values, reports size changes (never
   below `minimumSize`) and full screen changes like the native window,
   `simulateResized`, `simulateFullScreenChanged` and `simulateCloseRequest`
-  play the user and the window manager, `isShown`, `focusCount`, `isClosed`,
-  `isDisposed` record the calls. `AppWindowMemory(titleBarHeight: 47)` makes
-  `size` and `contentSize` differ as on Linux.
+  play the user and the window manager, `isShown`, `isHidden`, `focusCount`,
+  `isClosed`, `isDisposed` record the calls. `AppWindowMemory(titleBarHeight:
+  47)` makes `size` and `contentSize` differ as on Linux. `AppTrayMemory`
+  (`app_tray_memory.dart`): `iconPath`, `template`, `tooltip`, `items`,
+  `isDisposed`, `simulateClick()`, `simulateSelect(label)` (a `StateError`
+  for a missing or disabled item). `AppLaunchAtLoginMemory`
+  (`app_launch_at_login_memory.dart`): `isEnabled` (settable), `arguments`,
+  `refused`, `enableCount`, `disableCount`.
 * Complete app: `example/main.dart` of the package.
 
 ## Examples

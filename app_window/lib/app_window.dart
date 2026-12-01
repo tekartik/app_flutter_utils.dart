@@ -1,7 +1,8 @@
 /// The app window on Linux, macOS and Windows behind one [AppWindow]
 /// interface, window_manager (on nativeapi) underneath: its size and minimum
-/// size, full screen, always on top, taskbar and title bar, showing and
-/// focusing it, the resize and full screen events.
+/// size, full screen, always on top, taskbar and title bar, showing, hiding
+/// and focusing it, the resize and full screen events. The tray icon is in
+/// `app_tray.dart`, the start at login in `app_launch_at_login.dart`.
 ///
 /// Apps use it instead of window_manager: [appWindowCurrent] answers null
 /// where there is no such window (the web, mobile, `flutter test`), where

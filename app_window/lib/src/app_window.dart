@@ -66,8 +66,13 @@ abstract class AppWindow {
   /// Hide the title bar (true) or show it.
   set isTitleBarHidden(bool value);
 
-  /// Show the window.
+  /// Show the window (again after [hide]).
   void show();
+
+  /// Hide the window: it leaves the screen and the taskbar; [show] brings it
+  /// back. The app keeps running (an app living in its tray icon hides its
+  /// window instead of closing it).
+  void hide();
 
   /// Give the window the focus (it comes to the front).
   void focus();

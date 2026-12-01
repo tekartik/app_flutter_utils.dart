@@ -167,6 +167,9 @@ class _AppWindowNative implements AppWindow {
   void show() => _window.show();
 
   @override
+  void hide() => _window.hide();
+
+  @override
   void focus() => _window.focus();
 
   @override

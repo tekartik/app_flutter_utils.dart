@@ -49,6 +49,9 @@ class AppWindowMemory implements AppWindow {
   /// True once [show] was called.
   var isShown = false;
 
+  /// True after [hide], false again after [show] (false at first).
+  var isHidden = false;
+
   /// How many times [focus] was called.
   var focusCount = 0;
 
@@ -104,7 +107,13 @@ class AppWindowMemory implements AppWindow {
   set isFullScreen(bool value) => simulateFullScreenChanged(value);
 
   @override
-  void show() => isShown = true;
+  void show() {
+    isShown = true;
+    isHidden = false;
+  }
+
+  @override
+  void hide() => isHidden = true;
 
   @override
   void focus() => focusCount++;

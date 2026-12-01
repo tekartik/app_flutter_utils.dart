@@ -85,6 +85,25 @@ void main() {
       expect(window.isClosed, isTrue);
     });
 
+    test('hide, show again', () {
+      AppWindow window = AppWindowMemory();
+      var memory = window as AppWindowMemory;
+      expect(memory.isHidden, isFalse);
+      expect(memory.isShown, isFalse);
+      // In the tray: hidden, then back on a click of the tray icon.
+      window.hide();
+      expect(memory.isHidden, isTrue);
+      window
+        ..show()
+        ..focus();
+      expect(memory.isHidden, isFalse);
+      expect(memory.isShown, isTrue);
+      window.hide();
+      expect(memory.isHidden, isTrue);
+      // Still shown once.
+      expect(memory.isShown, isTrue);
+    });
+
     test('kiosk properties, show, focus, dispose', () async {
       var window = AppWindowMemory()
         ..isAlwaysOnTop = true
@@ -96,6 +115,7 @@ void main() {
       expect(window.isVisibleInTaskbar, isFalse);
       expect(window.isTitleBarHidden, isTrue);
       expect(window.isShown, isTrue);
+      expect(window.isHidden, isFalse);
       expect(window.focusCount, 1);
       var done = window.onResized.toList();
       window.dispose();

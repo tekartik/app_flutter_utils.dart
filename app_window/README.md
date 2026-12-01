@@ -2,11 +2,12 @@
 
 The app window of a Flutter desktop app (Linux, macOS, Windows) behind one
 `AppWindow` interface: its size and content size, minimum size, full screen,
-always on top, taskbar, title bar, title, show and focus, a close
-confirmation, the resize and full screen events. `window_manager` 0.6 (on
+always on top, taskbar, title bar, title, show, hide and focus, a close
+confirmation, the resize and full screen events. `window_manager` 0.7 (on
 nativeapi) is underneath: apps use this package, never `window_manager`
 directly. `AppWindowSizeKeeper` saves the window size and restores it at the
-next launch.
+next launch. `AppTray` (the tray icon and its menu) and `AppLaunchAtLogin`
+(start at login) are nativeapi underneath, same rule.
 
 ## Getting started
 
@@ -92,8 +93,111 @@ void enterKiosk(AppWindow window) {
 - `closeRequestHandler`: asked when the user closes the window (close
   button, Alt+F4); the window closes when it completes with true (or
   throws), stays open on false. `close()` closes it without asking.
+- `hide()`: the window leaves the screen and the taskbar, the app keeps
+  running; `show()` (then `focus()`) brings it back.
 - `dispose()` releases the object (its streams close, its handler goes), the
   window stays.
+
+## Tray icon and start at login
+
+An app living in its tray icon (notification area on Windows, menu bar on
+macOS, tray on Linux): closing the window hides it, a click on the icon
+shows it, the menu of the icon quits.
+
+```dart
+import 'dart:io';
+
+import 'package:tekartik_app_flutter_window/app_launch_at_login.dart';
+import 'package:tekartik_app_flutter_window/app_tray.dart';
+import 'package:tekartik_app_flutter_window/app_window.dart';
+
+/// The tray icon of the app, null where there is none (the web, mobile,
+/// flutter test). [iconPath]: an absolute path, see below. Keep it while
+/// the app runs, dispose it before quitting.
+AppTray? setUpTray(
+  AppWindow window, {
+  required String iconPath,
+  required void Function() quit,
+}) {
+  var tray = appTrayCreate();
+  if (tray == null) {
+    return null;
+  }
+  // Null where unsupported.
+  var launchAtLogin = appLaunchAtLoginCreate(
+    id: 'com.example.my_app',
+    displayName: 'My app',
+  );
+  void showWindow() => window
+    ..show()
+    ..focus();
+  void setMenu() => tray.setMenu([
+    AppTrayItem('Show', onSelected: showWindow),
+    if (launchAtLogin != null)
+      AppTrayItem(
+        'Start at login',
+        checked: launchAtLogin.isEnabled,
+        onSelected: () {
+          if (launchAtLogin.isEnabled) {
+            launchAtLogin.disable();
+          } else {
+            // The app starts hidden, in its tray icon (not on macOS: no
+            // arguments there).
+            launchAtLogin.enable(arguments: ['--hidden']);
+          }
+          // The menu shows the new state.
+          setMenu();
+        },
+      ),
+    const AppTrayItem.separator(),
+    AppTrayItem('Quit', onSelected: quit),
+  ]);
+  try {
+    tray
+      ..setIcon(iconPath, template: Platform.isMacOS)
+      ..setTooltip('My app')
+      ..onClicked = showWindow;
+    setMenu();
+  } catch (_) {
+    // A tray issue must never prevent the app from starting.
+  }
+  // Closing the window hides it: the app stays in its tray icon.
+  window.closeRequestHandler = () async {
+    window.hide();
+    return false;
+  };
+  return tray;
+}
+```
+
+- `appTrayCreate()` shows the icon at once (a default one on Windows until
+  `setIcon`), `dispose()` removes it. `appTraySupported`: Linux, macOS and
+  Windows.
+- `setIcon(path, template:)` reads a file: an absolute path, a `.png` (a
+  `.ico` works too on Windows), small and square (32x32, 64x64). A Flutter
+  asset is a file of the installed app: `<executable folder>/data/flutter_assets/<asset>`
+  on Windows and Linux, `<executable folder>/../Frameworks/App.framework/Resources/flutter_assets/<asset>`
+  on macOS (`Platform.resolvedExecutable`). `template: true` on macOS: a
+  black and transparent image tinted by the menu bar. It throws an
+  `ArgumentError` when the file is not an image.
+- `setMenu(items)` replaces the menu: `AppTrayItem(label, onSelected:,
+  checked:, enabled:)`, `AppTrayItem.separator()`. Set it again after a
+  change (a check item chosen): the menu shows the items as given.
+- The menu opens on a right click on Windows and Linux, on a click on
+  macOS. `onClicked` is called on a left click on Windows (twice on a
+  double click) and KDE; on GNOME (AppIndicator extension) a click opens
+  the menu, on macOS too (`onClicked` only without a menu there): give the
+  menu a "Show" item.
+- `appLaunchAtLoginCreate(id:, displayName:)`: `enable(arguments:)` sets
+  the running executable (`Platform.resolvedExecutable`) to start at login,
+  `disable()` removes it, `isEnabled` reads the system each time. Windows:
+  a value named `id` in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
+  (`"<executable>" --hidden`, quoted when it holds a space), cleared from
+  the Task Manager switch-off on `enable`; a Startup folder shortcut for an
+  MSIX app. macOS 13+: the app as a login item (`SMAppService`), started
+  without arguments, `enable()` false until the user approves it in System
+  Settings > Login Items. Linux: `~/.config/autostart/<id>.desktop`. A
+  stable `id` (reverse domain): a new one leaves the old setting behind.
 
 ## Window size saved and restored
 
@@ -134,9 +238,19 @@ title bar at each launch).
 `AppWindowMemory` (`package:tekartik_app_flutter_window/app_window_memory.dart`)
 keeps the values in memory, reports the changes like the native window and
 plays the user and the window manager: `simulateResized`,
-`simulateFullScreenChanged`, `simulateCloseRequest`; `isShown`, `focusCount`,
-`isClosed`, `isDisposed` record the calls. Under `flutter test`
+`simulateFullScreenChanged`, `simulateCloseRequest`; `isShown`, `isHidden`,
+`focusCount`, `isClosed`, `isDisposed` record the calls. Under `flutter test`
 `appWindowCurrent()` is null (the native library is not even loaded).
+
+`AppTrayMemory` (`app_tray_memory.dart`) records `iconPath`, `template`,
+`tooltip`, `items` (the last menu) and `isDisposed`; `simulateClick()` calls
+`onClicked`, `simulateSelect(label)` the `onSelected` of an item (a
+`StateError` when there is none or it is disabled).
+`AppLaunchAtLoginMemory` (`app_launch_at_login_memory.dart`): `isEnabled`
+(settable), `arguments` of the last `enable`, `refused` to make the calls
+fail. Under `flutter test`, `appTrayCreate()` and `appLaunchAtLoginCreate()`
+are null too; `test/app_launch_at_login_test_manual.dart` checks the native
+start at login on a Windows host (a throwaway id).
 
 Agent skill:
 [tekartik-app-flutter-window-setup](skills/tekartik-app-flutter-window-setup/SKILL.md).
