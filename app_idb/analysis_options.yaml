@@ -8,4 +8,4 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
-include: package:tekartik_lints_flutter/strict.yaml
+include: package:tekartik_lints_flutter/package.yaml

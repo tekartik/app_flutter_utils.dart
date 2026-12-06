@@ -12,6 +12,7 @@ IdbFactory get idbFactory => getIdbFactorySqflite(sqflite.databaseFactory);
 
 final _prefsFactoryMap = <String?, IdbFactory>{};
 
+/// Returns `<userAppDataPath>/<packageName>/databases`, created if needed.
 String buildDatabasesPath({required String packageName}) {
   var dataPath = join(userAppDataPath, packageName, 'databases');
   try {
@@ -23,6 +24,8 @@ String buildDatabasesPath({required String packageName}) {
   return dataPath;
 }
 
+/// Creates a sembast idb factory in [dataPath], by default in the
+/// [buildDatabasesPath] of [packageName].
 IdbFactory newIdbFactorySembast({String? packageName, String? dataPath}) {
   if (dataPath == null) {
     if (packageName != null) {
@@ -32,6 +35,8 @@ IdbFactory newIdbFactorySembast({String? packageName, String? dataPath}) {
   return IdbFactorySembast(sembast.databaseFactoryIo, dataPath);
 }
 
+/// Creates a sqflite idb factory, on Linux and Windows in the
+/// [buildDatabasesPath] of [packageName].
 IdbFactory newIdbFactorySqflite({String? packageName}) {
   return getIdbFactorySqflite(
     sqflite.getDatabaseFactory(packageName: packageName),
