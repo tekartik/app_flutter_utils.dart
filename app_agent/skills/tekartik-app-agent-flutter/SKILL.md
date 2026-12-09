@@ -35,6 +35,13 @@ description: >-
   gets the `InkWell` tap and the texts, while the inner controls stay nodes
   of their own. Do not nest a plain `AgentId` around other controls with a
   tap: the merge would swallow them.
+* A tappable `Card`: the container `AgentId` goes inside the card, around
+  its `InkWell` or `ListTile` (`Card(child: AgentId(id, container: true,
+  child: InkWell(...)))`). A `Card` is a semantics container of its own
+  (`semanticContainer: false` makes its child an explicit node instead):
+  an `AgentId` around it gets a child node holding the tap, and a click
+  on the id element (a browser agent) misses it. A plain `AgentId` around
+  a `Card` holding a single `ListTile` merges everything and works.
 * Inside a widget that already builds the node of a control (a
   `NavigationDestination` icon, a `Tab`, a `NavigationRailDestination`
   label), use a plain `Semantics(identifier: id, child: ...)`: in a bar or a
