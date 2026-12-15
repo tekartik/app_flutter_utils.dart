@@ -42,6 +42,9 @@ description: >-
   an `AgentId` around it gets a child node holding the tap, and a click
   on the id element (a browser agent) misses it. A plain `AgentId` around
   a `Card` holding a single `ListTile` merges everything and works.
+* A `FloatingActionButton` with an id: `heroTag: null`. On the web the
+  hero flight to the next page left the button out of the semantics, its
+  id gone.
 * Inside a widget that already builds the node of a control (a
   `NavigationDestination` icon, a `Tab`, a `NavigationRailDestination`
   label), use a plain `Semantics(identifier: id, child: ...)`: in a bar or a
@@ -78,6 +81,10 @@ description: >-
   `?semantics` or `?agent` in the url (query, or the fragment query of a hash
   url: `/#/home?agent`) it keeps `SemanticsBinding.instance.ensureSemantics()`
   for the life of the app. `agentUrlOptions` gives the options read.
+  A release build given a key and opened with `?agent` but not its key
+  turns nothing on, the semantics included: a check of that case opens
+  `?semantics&agent` to see the ids. An entry point calling `runApp`
+  itself (a demo `main`) calls `agentInit()` too.
 * Widget tests: the node to look for is the one not merged into its parent,
   whose merged data has the id:
   ```dart
